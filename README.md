@@ -1,56 +1,143 @@
-# Welcome to your Expo app 👋
+# PeerTutor (`peer-tutor-app`)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A cross-platform mobile and web peer-tutoring marketplace built with **Expo (React Native)** and **Firebase** that connects university students with peer tutors for their academic modules.
 
-## Get started
+> *"Find trusted tutors for your modules"*
 
-1. Install dependencies
+## Overview
 
-   ```bash
-   npm install
-   ```
+PeerTutor supports three user roles—**Student**, **Tutor**, and **Admin**—with role-based authentication, tutor discovery and booking, real-time messaging, study task planning, tutor verification, and platform moderation.
 
-2. Start the app
+### Key Features
 
-   ```bash
-   npx expo start
-   ```
+#### Authentication & Role-Based Routing
+- Email/password sign-in and registration via Firebase Authentication with persistent sessions (`AsyncStorage`).
+- Users sign up as a **Student** (`I need a tutor`) or **Tutor** (`I want to tutor`), with optional faculty information.
+- Automatic routing to the Student (`/(student)`), Tutor (`/(tutor)`), or Admin (`/admin`) experience based on the user's Firestore profile role.
 
-In the output, you'll find options to open the app in a
+#### Student Experience (`src/app/(student)/`)
+- **Home Dashboard (`index.tsx`)**: Personalized greeting, module search bar, subject-area filter chips (`IT`, `Business`, `Engineering`), **My Modules** management (save/remove study modules), featured tutors, and upcoming study deadlines.
+- **Tutor Search & Favourites (`search.tsx`)**: Search tutors by module/name, filter by subject category (`IT`, `Business`, `Engineering`) or favourites, and toggle favourite tutors.
+- **Tutor Profile & Booking (`tutor-profile.tsx`)**: View tutor details, verified status, upcoming availability slots, student reviews (create, edit, delete), start a chat conversation, or book a tutoring session.
+- **Bookings (`bookings.tsx`)**: View `upcoming`, `past`, and `all` session bookings and cancel bookings.
+- **Study Planner (`planner.tsx`)**: Create, edit, filter (`all`, `upcoming`, `done`), and track assignments, exams, quizzes, and projects with due dates and priority levels.
+- **Messages (`messages.tsx`) & Profile (`profile.tsx`)**: Conversation list and student profile management with logout.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+#### Tutor Experience (`src/app/(tutor)/`)
+- **Dashboard (`(tabs)/tutor.tsx`)**: Overview of tutor bookings and verification status.
+- **Requests (`(tabs)/requests.tsx` & `RequestDetails.tsx`)**: Review incoming booking requests, accept/update statuses, or propose reschedules.
+- **Availability (`(tabs)/availability.tsx`)**: Add, update, and delete available tutoring time slots.
+- **Sessions (`(tabs)/sessions.tsx`)**: Manage scheduled sessions and mark sessions as completed.
+- **Messages (`(tabs)/messages.tsx`) & Profile (`(tabs)/profile.tsx`)**: Chat with students and edit tutor profile/subjects (`tutor-profile-form.tsx`).
+- **Verification (`tutor-document-upload.tsx`, `tutor-verification-status.tsx`)**: Submit verification documents and track approval status.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+#### Real-Time Chat (`src/app/chat/[conversationId].tsx`)
+- Real-time messaging powered by Cloud Firestore (`conversations` and `messages` subcollections).
+- Send text messages, file attachments (`expo-document-picker`), and images (`expo-image-picker`).
+- Long-press own messages to delete and report users/messages.
 
-## Get a fresh project
+#### Admin Experience (`src/app/admin/`)
+- **Dashboard (`index.tsx`)**: Platform statistics (users, tutors, pending verifications, reports) and recent admin activity.
+- **Verifications (`verifications.tsx`)**: Inspect submitted tutor verification requests and approve or reject applicants with feedback.
+- **User Management (`users.tsx`)**: Browse users, update account status, or delete users.
+- **Reports (`reports.tsx`)**: Review, update, and manage user/chat reports.
 
-When you're ready, run:
+## Tech Stack
 
-```bash
-npm run reset-project
+- **Framework**: [Expo](https://expo.dev) (`~57.0.26`) with [Expo Router](https://docs.expo.dev/router/introduction/) (file-based routing, typed routes)
+- **Core**: React (`19.2.3`), React Native (`0.86.3`), React Native Web, TypeScript
+- **Backend Services**: [Firebase](https://firebase.google.com/) (`firebase ^12.19.0`)
+  - Firebase Authentication (`AsyncStorage` persistence)
+  - Cloud Firestore (with rules in [firestore.rules](./firestore.rules))
+  - Firebase Storage
+- **UI & Device APIs**: `@expo/vector-icons` (Ionicons), `@react-native-community/datetimepicker`, `expo-document-picker`, `expo-image-picker`, `react-native-safe-area-context`
+
+## Project Structure
+
+```text
+src/
+├── app/
+│   ├── _layout.tsx                  # Root stack navigator
+│   ├── index.tsx                    # Entry redirect to /login
+│   ├── login.tsx                    # Sign-in screen
+│   ├── register.tsx                 # Registration screen (student / tutor)
+│   ├── chat/[conversationId].tsx    # Real-time chat detail screen
+│   ├── (student)/                   # Student tabs & screens (home, search, bookings, messages, profile, planner, tutor-profile)
+│   ├── (tutor)/                     # Tutor stack & tabs (dashboard, requests, availability, sessions, messages, profile, verification)
+│   └── admin/                       # Admin tabs (dashboard, reports, verifications, users)
+├── components/
+│   ├── admin/                       # Admin dashboard & verification components
+│   ├── chat/                        # ConversationItem & MessageBubble
+│   └── ui/                          # Shared UI components (AppButton, AppInput, Avatar, VerifiedBadge)
+├── contexts/
+│   └── AuthContext.tsx              # Auth context provider
+├── hooks/
+│   ├── useCurrentUser.ts            # Firebase auth & Firestore profile hook
+│   └── useStudentFavourites.ts      # Student favourite tutors hook
+├── services/                        # Firebase service modules (auth, tutor, booking, chat, review, studyTask, savedModule, favourite, verification, admin, reports, users)
+├── theme/
+│   └── colors.js                    # App color palette
+└── firebase.js                      # Firebase app, Auth, Firestore, and Storage setup
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Firestore Collections
 
-### Other setup steps
+The application uses the following Cloud Firestore collections:
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+- `users`: User accounts and roles (`student`, `tutor`, `admin`)
+- `tutors`: Tutor profiles, hourly rates, verification flags, and aggregate ratings
+- `tutorSubjects`: Subject/module mappings per tutor
+- `availability`: Tutor time slots and booking status
+- `bookings`: Session bookings and reschedule proposals
+- `reviews`: Student ratings and comments for tutors
+- `favourites`: Student favourite tutor bookmarks
+- `savedModules`: Student saved module bookmarks
+- `studyTasks`: Student study planner tasks and deadlines
+- `conversations` (and `messages` subcollection): Real-time chat threads and attachments
+- `verificationRequests` / `verifications`: Tutor verification submissions and decisions
+- `reports`: Moderation reports
+- `notifications`: Booking and verification notifications
 
-## Learn more
+## Getting Started
 
-To learn more about developing your project with Expo, look at the following resources:
+### 1. Install dependencies
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npm install
+```
 
-## Join the community
+### 2. Configure Firebase environment variables
 
-Join our community of developers creating universal apps.
+Create a `.env` file in the project root with your Firebase project credentials:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```env
+EXPO_PUBLIC_FIREBASE_API_KEY=your_api_key
+EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=your_auth_domain
+EXPO_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=your_storage_bucket
+EXPO_PUBLIC_FIREBASE_APP_ID=your_app_id
+```
+
+### 3. Start the app
+
+```bash
+npm start
+```
+
+Or launch directly on a specific target:
+
+```bash
+npm run android   # Start on Android emulator / device
+npm run ios       # Start on iOS simulator
+npm run web       # Start in web browser
+```
+
+### 4. Linting
+
+```bash
+npm run lint
+```
+
+## License
+
+This project is licensed under the MIT License. See [LICENSE](./LICENSE) for details.
